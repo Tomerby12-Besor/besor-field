@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#2F5D50">
+<title>דיווח מהשטח</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header><h1>דיווח מהשטח</h1><button id="install" hidden>הוספה למסך הבית</button></header>
+<main>
+  <div id="status" role="status" hidden></div>
+  <section id="nocfg" hidden><h2>האפליקציה עוד לא מחוברת</h2><p>צריך לפתוח פעם אחת את קישור ההפעלה שנשלח מהמשרד.</p></section>
+  <form id="form" hidden novalidate>
+    <label class="shoot" id="shoot"><input type="file" id="cam" accept="image/*" capture="environment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg><span id="shootT">צילום תמונה</span></label>
+    <div id="thumbs"></div>
+    <label for="desc">מה רואים כאן?</label>
+    <textarea id="desc" rows="4" placeholder="לדוגמה: מים עולים על הכביש ליד הגשר"></textarea>
+    <p id="loc"></p>
+    <button id="send" type="submit">שליחה</button>
+  </form>
+  <section id="hist" hidden><h2>נשלחו לאחרונה</h2><ul id="list"></ul></section>
+</main>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

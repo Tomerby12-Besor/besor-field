@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>הכנת קישור הפעלה</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="setup">
+<header><h1>הכנת קישור הפעלה למפקח</h1></header>
+<main>
+<label for="n">שם המפקח, כפי שיופיע במערכת</label><input type="text" id="n" autocomplete="off">
+<label for="t">מפתח GitHub לתיבת הדיווחים</label><input type="password" id="t" dir="ltr" autocomplete="off">
+<button id="make">בדיקה ויצירת קישור</button>
+<div id="status" role="status" hidden></div>
+<button id="copy" class="alt" hidden>העתקת הקישור</button>
+<p>הקישור כולל את המפתח. צריך לשלוח אותו רק למפקח, בהודעה פרטית. מי שמחזיק בו יכול לקרוא ולשנות את תיבת הדיווחים.</p>
+</main>
+<script src="core.js"></script>
+<script src="setup.js"></script>
+</body>
+</html>
