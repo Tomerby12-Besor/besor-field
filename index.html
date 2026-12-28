@@ -19,7 +19,12 @@
   <section id="nocfg" hidden><h2>האפליקציה עוד לא מחוברת</h2><p>צריך לפתוח פעם אחת את קישור ההפעלה שנשלח מהמשרד.</p></section>
   <form id="form" hidden novalidate>
     <label class="shoot" id="shoot"><input type="file" id="cam" accept="image/*" capture="environment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg><span id="shootT">צילום תמונה</span></label>
+    <label class="shoot gal" id="gal"><input type="file" id="pick" accept="image/*" multiple><span id="galT">הוספה מהגלריה</span></label>
     <div id="thumbs"></div>
+    <div id="old" hidden>
+      <label for="when">מתי צולמה התמונה?</label><input type="datetime-local" id="when"><p id="whenT"></p>
+      <div id="whereBox"><label for="where">איפה זה צולם?</label><input type="text" id="where" maxlength="120" placeholder="לדוגמה: נחל גרר, ליד כביש 25"></div>
+    </div>
     <label for="desc">מה רואים כאן?</label>
     <textarea id="desc" rows="4" placeholder="לדוגמה: מים עולים על הכביש ליד הגשר"></textarea>
     <p id="loc"></p>
@@ -28,6 +33,7 @@
   <section id="hist" hidden><h2>נשלחו לאחרונה</h2><ul id="list"></ul></section>
 </main>
 <script src="core.js"></script>
+<script src="exif.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

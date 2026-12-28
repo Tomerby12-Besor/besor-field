@@ -65,11 +65,13 @@ export async function admin(p) {
   const near = (await query(2, p, {distance: String(NEAR_MAX), units: 'esriSRUnit_Meter', returnGeometry: 'true', maxAllowableOffset: '10'})).filter(f => named(f) && f.geometry).map(f => ({n: named(f), m: Math.min(...f.geometry.rings.map(g => toLine(p, g)))})).sort((x, y) => x.m - y.m)[0];
   return {auth, place: near ? 'ליד ' + near.n : name ? 'שטח פתוח, ' + name : '', near};
 }
+/* does the text name this stream, as in "בנחל הבשור" */
+const names = (n, text) => new RegExp('(^|[^א-ת])[בלמהוש]{0,2}נחל\\s+(ה)?' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![א-ת])').test(text);
 export function water(p, map, segs, desc) {
   const best = new Map(); map.rivers.forEach(r => { const n = base(r.n), m = toLine(p, r.g); if (!best.has(n) || m < best.get(n)) best.set(n, m); });
   const rv = [...best].map(([n, m]) => ({n, m})).sort((a, b) => a.m - b.m);
   /* a stream that the report itself names comes before the nearest one, when it is on the map and not far */
-  const said = rv.filter(r => r.m <= 5000 && new RegExp('(^|[^א-ת])[בלמהוש]{0,2}נחל\\s+(ה)?' + r.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![א-ת])').test(desc)).sort((a, b) => b.n.length - a.n.length)[0];
+  const said = rv.filter(r => r.m <= 5000 && names(r.n, desc)).sort((a, b) => b.n.length - a.n.length)[0];
   const st = said || (rv[0].m <= STREAM_MAX ? rv[0] : null), other = rv.filter(r => r !== st && r.m <= STREAM_MAX && (!st || r.m <= Math.max(150, st.m * 1.5))).slice(0, 2);
   const sg = Object.entries(map.segs).filter(([i]) => segs.has(i) && !segs.get(i).archived).map(([i, g]) => ({i, d: segs.get(i), m: Math.min(...g.map(l => toLine(p, l)))})).sort((a, b) => a.m - b.m), s = sg[0], t = sg[1];
   const clear = s && st && s.m <= SEG_MAX && base(s.d.stream || '') === st.n && (!t || t.m - s.m >= 200);
@@ -80,10 +82,11 @@ export const storms = (date, ev) => ev.filter(e => !e.data.archived && DAY.test(
 
 /* ---------- one record ---------- */
 export async function build(r, {map, segs, events, links, words, now}) {
-  const chk = ['דיווח מהשטח שנכנס אוטומטית ועוד לא נבדק.', 'השעה היא שעת הצילום, ולא בהכרח שעת תחילת האירוע.'], miss = [];
+  const old = r.src === 'gallery', chk = ['דיווח מהשטח שנכנס אוטומטית ועוד לא נבדק.', 'השעה היא שעת הצילום, ולא בהכרח שעת תחילת האירוע.'], miss = [];
+  if (old) chk.push('התמונה הועלתה בדיעבד מהגלריה. התאריך והשעה ' + (r.timeSrc === 'photo' ? 'נקראו מהתמונה.' : 'מולאו ידנית על ידי המדווח.'));
   const o = {date: r.date, t1: r.time, t2: '', event: '', stream: '', seg: '', auth: '', place: '', lat: null, lon: null, locSrc: '', types: [], desc: r.desc, dmg: '', damage: '', actions: '', rain: null, dur: null, level: null, flow: null, repBy: r.name + ', אפליקציית דיווח מהשטח', repAt: r.takenAt, links: links.map((url, i) => ({t: 'תמונה ' + (i + 1), url}))};
   if (typeof r.lat === 'number' && typeof r.lon === 'number') {
-    const p = toItm(r.lat, r.lon); o.lat = r.lat; o.lon = r.lon; o.locSrc = "מיקום הטלפון בזמן הצילום. דיוק: כ-" + r.acc + " מ'";
+    const p = toItm(r.lat, r.lon); o.lat = r.lat; o.lon = r.lon; o.locSrc = old ? 'מיקום שנשמר בתמונה. הדיוק לא ידוע.' : "מיקום הטלפון בזמן הצילום. דיוק: כ-" + r.acc + " מ'";
     if (r.acc > 100) chk.push('דיוק המיקום נמוך, ולכן גם המקום, הנחל והמקטע פחות ודאיים.');
     try {
       const a = await admin(p); o.auth = a.auth; o.place = a.place;
@@ -99,12 +102,16 @@ export async function build(r, {map, segs, events, links, words, now}) {
     if (w.seg) { o.seg = w.seg.i; chk.push('המקטע לפי הקרוב ביותר במפה, ' + dist(w.seg.m) + '.'); }
     else if (w.cand.length) chk.push('המקטע לא חד-משמעי. אפשריים: ' + w.cand.map(x => x.i + ' ' + (x.d.name || '') + ', ' + dist(x.m)).join('; ') + '.');
     if (!w.basin) chk.push('המקום מחוץ לגבול רשות הניקוז לפי המפה.');
-  } else chk.push('המיקום לא נקלט בטלפון, ולכן המקום, הרשות, הנחל והמקטע לא נגזרו.');
+  } else {
+    const said = typeof r.place === 'string' ? r.place.trim().slice(0, 120) : '', n = [...new Set(map.rivers.map(x => base(x.n)))].filter(x => names(x, r.desc + '\n' + said)).sort((a, b) => b.length - a.length)[0];
+    o.place = said; if (n) o.stream = n;
+    chk.push(said ? 'אין קואורדינטות. המקום לפי מה שכתב המדווח.' : 'המיקום לא נקלט בטלפון.'); if (n) chk.push('הנחל לפי מה שכתב המדווח.');
+  }
   const ev = storms(r.date, events); if (ev.length === 1) o.event = ev[0].id; else chk.push(ev.length ? 'כמה תיקי סערה מתאימים לתאריך: ' + ev.map(e => e.data.name).join('; ') + '.' : 'אין תיק סערה לתאריך הזה.');
   /* from the words of the report: only values of the list, and only quotes that are really there */
   o.types = [...new Set(words.types || [])].filter(x => TYPES.includes(x)); if (['יש נזק', 'אין נזק'].includes(words.dmg)) o.dmg = words.dmg;
   for (const k of ['damage', 'actions']) if (words[k] && r.desc.includes(words[k])) o[k] = words[k];
-  if (!o.types.length) miss.push('סוג'); if (!o.stream) miss.push('נחל'); if (!o.seg) miss.push('מקטע'); if (!o.auth) miss.push('רשות'); if (!o.event) miss.push('תיק סערה'); if (!o.dmg) miss.push('קיום נזק');
+  if (!o.types.length) miss.push('סוג'); if (o.lat === null) miss.push('מיקום במפה'); if (!o.stream) miss.push('נחל'); if (!o.seg) miss.push('מקטע'); if (!o.auth) miss.push('רשות'); if (!o.event) miss.push('תיק סערה'); if (!o.dmg) miss.push('קיום נזק');
   if (miss.length) chk.push('צריך להשלים: ' + miss.join(', ') + '.');
   o.check = chk.join('\n'); return o;
 }

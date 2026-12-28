@@ -9,6 +9,7 @@ main{max-width:560px;margin:0 auto;padding:16px 16px calc(32px + env(safe-area-i
 .shoot.more{min-height:64px;font-size:19px;background:#fff;border:2px solid #D9822B}
 .shoot svg{width:46px;height:46px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 .shoot.more svg{width:28px;height:28px}
+.shoot.gal{min-height:56px;margin-top:10px;font-size:18px;background:none;border:2px solid #A89C8A}
 .shoot input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:0}
 .shoot:focus-within,button:focus-visible,textarea:focus-visible{outline:4px solid #1D5E8C;outline-offset:2px}
 #thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin:12px 0}
@@ -16,9 +17,10 @@ main{max-width:560px;margin:0 auto;padding:16px 16px calc(32px + env(safe-area-i
 #thumbs div{position:relative}
 #thumbs img{width:100%;height:140px;object-fit:cover;border-radius:12px;display:block}
 #thumbs button{position:absolute;top:6px;left:6px;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:rgba(42,36,28,.85);color:#fff;font:inherit;font-size:16px}
-#form>label:not(.shoot){display:block;font-weight:700;margin:16px 0 6px}
+#form>label:not(.shoot),#old label{display:block;font-weight:700;margin:16px 0 6px}
 textarea{width:100%;border:2px solid #A89C8A;border-radius:14px;padding:12px;font:inherit;font-size:19px;background:#fff;color:inherit;resize:vertical}
 #loc{margin:10px 2px 14px;font-size:16px}
+#old p{margin:6px 2px;font-size:16px}
 #loc.bad{color:#A3211A;font-weight:600}
 #send{width:100%;min-height:68px;border:0;border-radius:16px;background:#2F5D50;color:#fff;font:inherit;font-size:24px;font-weight:700}
 #send:disabled{opacity:.6}
@@ -30,7 +32,7 @@ h2{font-size:18px;margin:0 0 6px}
 ul{list-style:none;margin:0;padding:0}
 li{padding:10px 0;border-top:1px solid #D8CBB4;overflow-wrap:anywhere}
 li small{display:block;color:#5F5548;font-size:15px}
-input[type=text],input[type=password]{width:100%;min-height:52px;border:2px solid #A89C8A;border-radius:12px;padding:0 12px;font:inherit;background:#fff}
+input[type=text],input[type=password],input[type=datetime-local]{width:100%;min-height:52px;border:2px solid #A89C8A;border-radius:12px;padding:0 12px;font:inherit;background:#fff}
 .setup label{display:block;font-weight:700;margin:16px 0 6px}
 .setup button{min-height:56px;width:100%;margin-top:16px;border:0;border-radius:14px;background:#2F5D50;color:#fff;font:inherit;font-weight:700}
 .setup button.alt{background:#fff;color:#2F5D50;border:2px solid #2F5D50}
