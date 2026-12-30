@@ -82,11 +82,11 @@ export const storms = (date, ev) => ev.filter(e => !e.data.archived && DAY.test(
 
 /* ---------- one record ---------- */
 export async function build(r, {map, segs, events, links, words, now}) {
-  const old = r.src === 'gallery', chk = ['דיווח מהשטח שנכנס אוטומטית ועוד לא נבדק.', 'השעה היא שעת הצילום, ולא בהכרח שעת תחילת האירוע.'], miss = [];
-  if (old) chk.push('התמונה הועלתה בדיעבד מהגלריה. התאריך והשעה ' + (r.timeSrc === 'photo' ? 'נקראו מהתמונה.' : 'מולאו ידנית על ידי המדווח.'));
-  const o = {date: r.date, t1: r.time, t2: '', event: '', stream: '', seg: '', auth: '', place: '', lat: null, lon: null, locSrc: '', types: [], desc: r.desc, dmg: '', damage: '', actions: '', rain: null, dur: null, level: null, flow: null, repBy: r.name + ', אפליקציית דיווח מהשטח', repAt: r.takenAt, links: links.map((url, i) => ({t: 'תמונה ' + (i + 1), url}))};
+  const old = r.src === 'gallery', film = links.some(u => u.endsWith('.mp4')), chk = ['דיווח מהשטח שנכנס אוטומטית ועוד לא נבדק.', 'השעה היא שעת הצילום, ולא בהכרח שעת תחילת האירוע.'], miss = [];
+  if (old) chk.push((film ? 'הסרטון הועלה' : 'התמונה הועלתה') + ' בדיעבד מהגלריה. התאריך והשעה ' + (r.timeSrc === 'photo' ? 'נקראו מהקובץ.' : 'מולאו ידנית על ידי המדווח.'));
+  const o = {date: r.date, t1: r.time, t2: '', event: '', stream: '', seg: '', auth: '', place: '', lat: null, lon: null, locSrc: '', types: [], desc: r.desc, dmg: '', damage: '', actions: '', rain: null, dur: null, level: null, flow: null, repBy: r.name + ', אפליקציית דיווח מהשטח', repAt: r.takenAt, links: links.map((url, i) => ({t: (url.endsWith('.mp4') ? 'סרטון ' : 'תמונה ') + (i + 1), url}))};
   if (typeof r.lat === 'number' && typeof r.lon === 'number') {
-    const p = toItm(r.lat, r.lon); o.lat = r.lat; o.lon = r.lon; o.locSrc = old ? 'מיקום שנשמר בתמונה. הדיוק לא ידוע.' : "מיקום הטלפון בזמן הצילום. דיוק: כ-" + r.acc + " מ'";
+    const p = toItm(r.lat, r.lon); o.lat = r.lat; o.lon = r.lon; o.locSrc = old ? 'מיקום שנשמר בקובץ. הדיוק לא ידוע.' : "מיקום הטלפון בזמן הצילום. דיוק: כ-" + r.acc + " מ'";
     if (r.acc > 100) chk.push('דיוק המיקום נמוך, ולכן גם המקום, הנחל והמקטע פחות ודאיים.');
     try {
       const a = await admin(p); o.auth = a.auth; o.place = a.place;

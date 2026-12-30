@@ -29,7 +29,7 @@ function locate() {
 }
 function showLoc() {
   $('loc').hidden = !!draft.old; const f = draft.at ? draft.fix : last, e = $('loc'); e.className = !f && geoErr ? 'bad' : '';
-  e.textContent = f ? 'המיקום נקלט, דיוק של כ-' + f.acc + ' מטר' : geoErr === 'denied' ? 'אין הרשאה למיקום. צריך לאשר מיקום לאתר הזה בהגדרות של Chrome.' : geoErr ? 'המיקום לא נקלט. צריך לוודא שהמיקום בטלפון פועל.' : 'מחפש מיקום...';
+  $('locT').textContent = f ? 'המיקום נקלט, דיוק של כ-' + f.acc + ' מטר' : geoErr === 'denied' ? 'אין הרשאה למיקום. צריך לאשר מיקום לאתר הזה בהגדרות של Chrome.' : geoErr ? 'המיקום לא נקלט. צריך לוודא שהמיקום בטלפון פועל.' : 'מחפש מיקום...';
 }
 
 /* ---------- photos ---------- */
@@ -38,56 +38,65 @@ async function shrink(file) {
   c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); b.close();
   const out = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .85)); if (!out) throw new Error('image'); return out;
 }
-$('cam').addEventListener('change', async e => {
+for (const id of ['cam', 'camv']) $(id).addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   const now = Date.now(); note = null;
-  try { draft.photos.push(await shrink(f)); } catch (x) { note = ['bad', 'התמונה לא נקלטה. צריך לצלם שוב.']; status(); return; }
-  if (!draft.at) draft.at = now;
-  useFix(); locate(); await saveDraft(); draw(); status();
-});
-/* A photo from the gallery: date and place come from the photo itself, never from this moment. What is missing is asked for */
-$('pick').addEventListener('change', async e => {
-  const files = [...e.target.files]; e.target.value = ''; if (!files.length) return; note = null;
-  for (const f of files) {
-    const x = await readExif(f), first = !draft.photos.length; let p;
-    try { p = await shrink(f); } catch (z) { note = ['bad', 'אחת התמונות לא נקלטה. אפשר לנסות תמונה אחרת.']; continue; }
-    if (first) { draft.at = Date.now(); draft.fix = null; draft.old = {when: '', src: 'user', gps: null, where: ''}; }
-    const o = draft.old, w = x.when && x.when <= ilNow() ? x.when : '';
-    if (w && !o.when) { o.when = w; o.src = 'photo'; } else if (w && w.slice(0, 10) !== o.when.slice(0, 10)) note = ['bad', 'התמונות צולמו בתאריכים שונים. עדיף לשלוח כל תאריך בדיווח נפרד.'];
-    if (x.gps && !o.gps) o.gps = x.gps;
-    draft.photos.push(p);
-  }
+  const first = !draft.at; if (first) draft.at = now; useFix(); locate(); /* the place is taken while a video is still being prepared */
+  try { draft.photos.push(...(id === 'camv' ? await film(f) : [await shrink(f)])); }
+  catch (x) { note = ['bad', x.text || 'התמונה לא נקלטה. צריך לצלם שוב.']; if (first) { draft.at = 0; draft.fix = null; } }
   await saveDraft(); draw(); status(!!note);
 });
+/* prepares a video, and shows how far it got */
+async function film(f) {
+  const say = n => { note = ['wait', 'מכין את הסרטון, ' + n + '%. צריך להשאיר את האפליקציה פתוחה.']; status(); }; let lock = null;
+  busy(true); say(0); scrollTo(0, 0); try { lock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  try { const p = await shrinkVideo(f, say); note = null; return p; } finally { busy(false); if (lock) lock.release().catch(() => {}); }
+}
+/* A photo or a video from the gallery: date and place come from the photo itself, never from this moment. What is missing is asked for */
+$('pick').addEventListener('change', async e => {
+  const files = [...e.target.files]; e.target.value = ''; if (!files.length) return; note = null;
+  busy(true); try { for (const f of files) {
+    const video = f.type.startsWith('video/') || /\.(mp4|mov|3gp|webm|mkv)$/i.test(f.name), x = await (video ? readVideoInfo(f) : readExif(f)), first = !draft.photos.length; let p;
+    try { p = video ? await film(f) : [await shrink(f)]; busy(true); } catch (z) { note = ['bad', z.text || 'אחת התמונות לא נקלטה. אפשר לנסות תמונה אחרת.']; if (video) break; continue; }
+    if (first) { draft.at = Date.now(); draft.fix = null; draft.old = {when: '', src: 'user', gps: null, where: ''}; }
+    const o = draft.old, w = x.when && x.when <= ilNow() ? x.when : '';
+    if (w && !o.when) { o.when = w; o.src = 'photo'; } else if (w && w.slice(0, 10) !== o.when.slice(0, 10)) note = ['bad', 'הקבצים צולמו בתאריכים שונים. עדיף לשלוח כל תאריך בדיווח נפרד.'];
+    if (x.gps && !o.gps) o.gps = x.gps;
+    draft.photos.push(...p); await saveDraft(); draw();
+  } } finally { busy(false); }
+  await saveDraft(); draw(); status(!!note);
+});
+/* nothing can be changed or sent while a video is being prepared */
+function busy(on) { $('send').disabled = $('pick').disabled = $('cam').disabled = $('camv').disabled = on; $('thumbs').inert = on; }
 $('when').addEventListener('change', () => { if (draft.old) { draft.old.when = $('when').value; draft.old.src = 'user'; saveDraft(); drawOld(); } });
 $('where').addEventListener('input', () => { if (draft.old) { draft.old.where = $('where').value; saveDraft(); } });
 function drawOld() {
   const o = draft.old; $('old').hidden = !o; if (!o) return;
   $('when').max = ilNow(); $('when').value = o.when; $('where').value = o.where; $('whereBox').hidden = !!o.gps;
-  $('whenT').textContent = [o.src === 'photo' ? 'התאריך והשעה נקראו מהתמונה.' : o.when ? '' : 'לתמונה אין תאריך. צריך למלא אותו.', o.gps ? 'המיקום נקרא מהתמונה.' : 'לתמונה אין מיקום.'].filter(Boolean).join(' ');
+  $('whenT').textContent = [o.src === 'photo' ? 'התאריך והשעה נקראו מהקובץ.' : o.when ? '' : 'בקובץ אין תאריך. צריך למלא אותו.', o.gps ? 'המיקום נקרא מהקובץ.' : 'בקובץ אין מיקום.'].filter(Boolean).join(' ');
 }
 const saveDraft = () => kvSet('draft', draft).catch(() => {});
 
 function draw() {
   urls.forEach(URL.revokeObjectURL); urls = [];
   $('thumbs').replaceChildren(...draft.photos.map((p, i) => {
-    const d = document.createElement('div'), m = new Image(), b = document.createElement('button'), u = URL.createObjectURL(p); urls.push(u);
-    m.src = u; m.alt = 'תמונה ' + (i + 1); b.type = 'button'; b.textContent = 'מחיקה'; b.setAttribute('aria-label', 'מחיקת תמונה ' + (i + 1));
+    const d = document.createElement('div'), film = p.type === 'video/mp4', what = film ? 'סרטון ' : 'תמונה ', m = document.createElement(film ? 'video' : 'img'), b = document.createElement('button'), u = URL.createObjectURL(p); urls.push(u);
+    if (film) { m.muted = m.playsInline = m.controls = true; m.preload = 'metadata'; m.src = u + '#t=0.1'; m.setAttribute('aria-label', what + (i + 1)); } else { m.src = u; m.alt = what + (i + 1); } b.type = 'button'; b.textContent = 'מחיקה'; b.setAttribute('aria-label', 'מחיקת ' + what + (i + 1));
     b.onclick = () => { draft.photos.splice(i, 1); if (!draft.photos.length) { draft.at = 0; draft.fix = null; draft.old = null; } saveDraft(); draw(); };
     d.append(m, b); return d;
   }));
-  $('shoot').classList.toggle('more', draft.photos.length > 0); $('shootT').textContent = draft.photos.length ? 'עוד תמונה' : 'צילום תמונה';
+  $('take').classList.toggle('more', draft.photos.length > 0); $('filmT').textContent = draft.photos.length ? 'עוד סרטון' : 'צילום סרטון'; $('shootT').textContent = draft.photos.length ? 'עוד תמונה' : 'צילום תמונה';
   /* one report is either from here and now, or from the gallery */
-  const n = draft.photos.length; $('shoot').hidden = !!draft.old; $('gal').hidden = n > 0 && !draft.old; $('galT').textContent = draft.old ? 'עוד תמונה מהגלריה' : 'הוספה מהגלריה'; drawOld(); showLoc();
+  const n = draft.photos.length; $('take').hidden = !!draft.old; $('gal').hidden = n > 0 && !draft.old; $('galT').textContent = draft.old ? 'עוד מהגלריה' : 'הוספה מהגלריה'; drawOld(); showLoc();
 }
 
 /* ---------- sending ---------- */
 $('desc').addEventListener('input', () => { draft.desc = $('desc').value; saveDraft(); });
 $('form').addEventListener('submit', async e => {
   e.preventDefault(); if ($('send').disabled) return; const desc = $('desc').value.trim();
-  if (!draft.photos.length) { note = ['bad', 'צריך לצלם תמונה או להוסיף מהגלריה לפני השליחה.']; status(true); return; }
+  if (!draft.photos.length) { note = ['bad', 'צריך לצלם תמונה או סרטון, או להוסיף מהגלריה לפני השליחה.']; status(true); return; }
   if (!desc) { note = ['bad', 'צריך לכתוב כמה מילים על מה שרואים.']; status(true); $('desc').focus(); return; }
-  const o = draft.old, bad = !o ? '' : !o.when ? 'צריך למלא מתי צולמה התמונה.' : o.when > ilNow() ? 'התאריך שמולא עוד לא הגיע. צריך לתקן אותו.' : !o.gps && !o.where.trim() ? 'צריך לכתוב איפה זה צולם.' : '';
+  const o = draft.old, bad = !o ? '' : !o.when ? 'צריך למלא מתי זה צולם.' : o.when > ilNow() ? 'התאריך שמולא עוד לא הגיע. צריך לתקן אותו.' : !o.gps && !o.where.trim() ? 'צריך לכתוב איפה זה צולם.' : '';
   if (bad) { note = ['bad', bad]; status(true); return; }
   $('send').disabled = true; note = null; $('send').textContent = 'שומר...';
   try {

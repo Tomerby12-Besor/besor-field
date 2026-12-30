@@ -3,37 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; media-src blob:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#2F5D50">
+<meta name="theme-color" content="#FFFFFF">
 <title>דיווח מהשטח</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="app.css">
 </head>
-<body>
-<header><h1>דיווח מהשטח</h1><button id="install" hidden>הוספה למסך הבית</button></header>
+<body class="app">
+<header><h1>דיווח<br>מהשטח</h1><img src="logo.svg" width="122" height="70" alt="רשות ניקוז ונחלים שקמה בשור"></header>
 <main>
+  <button id="install" type="button" hidden>הוספה למסך הבית</button>
   <div id="status" role="status" hidden></div>
-  <section id="nocfg" hidden><h2>האפליקציה עוד לא מחוברת</h2><p>צריך לפתוח פעם אחת את קישור ההפעלה שנשלח מהמשרד.</p></section>
+  <section id="nocfg" class="card" hidden><h2>האפליקציה עוד לא מחוברת</h2><p>צריך לפתוח פעם אחת את קישור ההפעלה שנשלח מהמשרד.</p></section>
   <form id="form" hidden novalidate>
+    <div id="take">
     <label class="shoot" id="shoot"><input type="file" id="cam" accept="image/*" capture="environment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg><span id="shootT">צילום תמונה</span></label>
-    <label class="shoot gal" id="gal"><input type="file" id="pick" accept="image/*" multiple><span id="galT">הוספה מהגלריה</span></label>
+    <label class="shoot film" id="film"><input type="file" id="camv" accept="video/*" capture="environment"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="1.5"/><path d="M15.5 10.5 21 7.5v9l-5.5-3"/></svg><span id="filmT">צילום סרטון</span></label>
+    </div>
+    <label class="shoot gal" id="gal"><input type="file" id="pick" accept="image/*,video/*" multiple><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="m4 16 5-5 4.5 4.5 2.5-2.5 4 4"/><circle cx="15.5" cy="9" r="1.4"/></svg><span id="galT">הוספה מהגלריה</span></label>
     <div id="thumbs"></div>
-    <div id="old" hidden>
-      <label for="when">מתי צולמה התמונה?</label><input type="datetime-local" id="when"><p id="whenT"></p>
+    <div id="old" class="card" hidden>
+      <label for="when">מתי זה צולם?</label><input type="datetime-local" id="when"><p id="whenT"></p>
       <div id="whereBox"><label for="where">איפה זה צולם?</label><input type="text" id="where" maxlength="120" placeholder="לדוגמה: נחל גרר, ליד כביש 25"></div>
     </div>
-    <label for="desc">מה רואים כאן?</label>
-    <textarea id="desc" rows="4" placeholder="לדוגמה: מים עולים על הכביש ליד הגשר"></textarea>
-    <p id="loc"></p>
+    <div class="card"><label for="desc">מה רואים כאן?</label>
+    <textarea id="desc" rows="4" placeholder="לדוגמה: מים עולים על הכביש ליד הגשר"></textarea></div>
+    <p id="loc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.2"/></svg><span id="locT"></span></p>
     <button id="send" type="submit">שליחה</button>
   </form>
-  <section id="hist" hidden><h2>נשלחו לאחרונה</h2><ul id="list"></ul></section>
+  <section id="hist" class="card" hidden><h2>נשלחו לאחרונה</h2><ul id="list"></ul></section>
 </main>
 <script src="core.js"></script>
 <script src="exif.js"></script>
+<script src="video.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

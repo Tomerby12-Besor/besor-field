@@ -36,7 +36,7 @@ async function put(token, path, bytes, message) {
   for (let n = 0; n < 4; n++) {
     let r;
     try {
-      r = await fetch(API + '/contents/' + path, {method: 'PUT', body, signal: AbortSignal.timeout(120000),
+      r = await fetch(API + '/contents/' + path, {method: 'PUT', body, signal: AbortSignal.timeout(300000),
         headers: {Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'}});
     } catch (e) { throw new SendError('net'); }
     if (r.ok) return;
@@ -52,14 +52,17 @@ async function put(token, path, bytes, message) {
   throw new SendError('server');
 }
 
+/* a report holds photos, and videos that were already converted to small MP4 files */
+const fileName = (p, i) => (i + 1) + (p.type === 'video/mp4' ? '.mp4' : '.jpg');
+
 /* photos first, report.json last: a folder that has report.json is complete */
 async function sendOne(token, r) {
   const dir = 'reports/' + r.id + '/';
   for (let i = r.done || 0; i < r.photos.length; i++) {
-    await put(token, dir + (i + 1) + '.jpg', new Uint8Array(await r.photos[i].arrayBuffer()), r.id + ' photo ' + (i + 1));
+    await put(token, dir + fileName(r.photos[i], i), new Uint8Array(await r.photos[i].arrayBuffer()), r.id + ' photo ' + (i + 1));
     r.done = i + 1; await queuePut(r);
   }
-  const meta = Object.assign({}, r.meta, {id: r.id, photos: r.photos.map((p, i) => (i + 1) + '.jpg'), sentAt: new Date().toISOString()});
+  const meta = Object.assign({}, r.meta, {id: r.id, photos: r.photos.map(fileName), sentAt: new Date().toISOString()});
   await put(token, dir + 'report.json', new TextEncoder().encode(JSON.stringify(meta, null, 1)), r.id + ' report');
 }
 
