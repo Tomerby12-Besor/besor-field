@@ -31,13 +31,23 @@ function b64(bytes) {
 }
 class SendError extends Error { constructor(kind) { super(kind); this.kind = kind; } }
 
-async function put(token, path, bytes, message) {
+/* fetch cannot tell how much was already uploaded, so the page uses XMLHttpRequest. The service worker has only fetch */
+function upload(url, headers, body, progress) {
+  if (!self.XMLHttpRequest) return fetch(url, {method: 'PUT', body, headers, signal: AbortSignal.timeout(300000)});
+  return new Promise((ok, no) => {
+    const x = new XMLHttpRequest(); x.open('PUT', url); for (const h in headers) x.setRequestHeader(h, headers[h]);
+    x.timeout = 300000; x.upload.onprogress = e => { if (e.lengthComputable && progress) progress(e.loaded / e.total); };
+    x.onload = () => ok({ok: x.status >= 200 && x.status < 300, status: x.status, text: async () => x.responseText, headers: {get: h => x.getResponseHeader(h)}});
+    x.onerror = x.ontimeout = x.onabort = () => no(new Error('net')); x.send(body);
+  });
+}
+
+async function put(token, path, bytes, message, progress) {
   const body = JSON.stringify({message, content: b64(bytes)});
   for (let n = 0; n < 4; n++) {
     let r;
     try {
-      r = await fetch(API + '/contents/' + path, {method: 'PUT', body, signal: AbortSignal.timeout(300000),
-        headers: {Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'}});
+      r = await upload(API + '/contents/' + path, {Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'}, body, progress);
     } catch (e) { throw new SendError('net'); }
     if (r.ok) return;
     if (r.status === 422) {
@@ -56,10 +66,11 @@ async function put(token, path, bytes, message) {
 const fileName = (p, i) => (i + 1) + (p.type === 'video/mp4' ? '.mp4' : '.jpg');
 
 /* photos first, report.json last: a folder that has report.json is complete */
-async function sendOne(token, r) {
+async function sendOne(token, r, progress) {
   const dir = 'reports/' + r.id + '/';
   for (let i = r.done || 0; i < r.photos.length; i++) {
-    await put(token, dir + fileName(r.photos[i], i), new Uint8Array(await r.photos[i].arrayBuffer()), r.id + ' photo ' + (i + 1));
+    await put(token, dir + fileName(r.photos[i], i), new Uint8Array(await r.photos[i].arrayBuffer()), r.id + ' photo ' + (i + 1), k => progress(k * r.photos[i].size));
+    progress(r.photos[i].size, true);
     r.done = i + 1; await queuePut(r);
   }
   const meta = Object.assign({}, r.meta, {id: r.id, photos: r.photos.map(fileName), sentAt: new Date().toISOString()});
@@ -67,17 +78,18 @@ async function sendOne(token, r) {
 }
 
 /* returns {left, err}. The lock keeps the page and the service worker from sending the same report together */
-function flush() {
+function flush(progress) {
   return navigator.locks.request('besor-send', async () => {
     const cfg = await kvGet('cfg'), all = (await queueAll()).sort((a, b) => a.id < b.id ? -1 : 1);
     if (!all.length) return {left: 0, err: ''};
     if (!cfg || !cfg.token) return {left: all.length, err: 'auth'};
-    let left = all.length;
+    let left = all.length, sent = 0; const total = all.reduce((s, r) => s + r.photos.slice(r.done || 0).reduce((n, p) => n + p.size, 0), 0) || 1;
+    const step = (n, full) => { if (progress) progress(Math.min(99, Math.floor((sent + n) / total * 100))); if (full) sent += n; };
     for (const r of all) {
-      try { await sendOne(cfg.token, r); } catch (e) { return {left, err: e.kind || 'server'}; }
-      const sent = (await kvGet('sent')) || [];
-      sent.unshift({id: r.id, desc: r.meta.desc, date: r.meta.date, time: r.meta.time});
-      await kvSet('sent', sent.slice(0, 15));
+      try { await sendOne(cfg.token, r, step); } catch (e) { return {left, err: e.kind || 'server'}; }
+      const list = (await kvGet('sent')) || [];
+      list.unshift({id: r.id, desc: r.meta.desc, date: r.meta.date, time: r.meta.time});
+      await kvSet('sent', list.slice(0, 15));
       await tx('queue', 'readwrite', s => s.delete(r.id)); left--;
     }
     return {left: 0, err: ''};

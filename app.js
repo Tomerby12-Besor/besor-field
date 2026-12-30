@@ -48,9 +48,9 @@ for (const id of ['cam', 'camv']) $(id).addEventListener('change', async e => {
 });
 /* prepares a video, and shows how far it got */
 async function film(f) {
-  const say = n => { note = ['wait', 'מכין את הסרטון, ' + n + '%. צריך להשאיר את האפליקציה פתוחה.']; status(); }; let lock = null;
-  busy(true); say(0); scrollTo(0, 0); try { lock = await navigator.wakeLock.request('screen'); } catch (e) {}
-  try { const p = await shrinkVideo(f, say); note = null; return p; } finally { busy(false); if (lock) lock.release().catch(() => {}); }
+  let lock = null; busy(true); popOpen('מכין את הסרטון', 'צריך להשאיר את האפליקציה פתוחה.', '');
+  try { lock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  try { return await shrinkVideo(f, popAt); } finally { popClose(); busy(false); if (lock) lock.release().catch(() => {}); }
 }
 /* A photo or a video from the gallery: date and place come from the photo itself, never from this moment. What is missing is asked for */
 $('pick').addEventListener('change', async e => {
@@ -106,18 +106,23 @@ $('form').addEventListener('submit', async e => {
     await queuePut({id: t.date + '_' + t.time.replace(':', '') + t.sec + '_' + Math.random().toString(36).slice(2, 6), done: 0, photos: draft.photos,
       meta: {v: 1, name: cfg.name, desc, takenAt: new Date(at).toISOString(), date: t.date, time: t.time, lat: f ? f.lat : null, lon: f ? f.lon : null, acc: f && f.acc ? f.acc : null, ...(o ? {src: 'gallery', timeSrc: o.src, place: o.gps ? '' : o.where.trim()} : {})}});
     draft = empty(); await kvDel('draft'); $('desc').value = ''; draw(); scrollTo(0, 0);
-    navigator.serviceWorker && navigator.serviceWorker.ready.then(r => r.sync && r.sync.register('send')).catch(() => {});
     go(true);
   } catch (x) { note = ['bad', 'הדיווח לא נשמר. ייתכן שאין מקום פנוי בטלפון.']; status(true); }
   finally { $('send').disabled = false; $('send').textContent = 'שליחה'; }
 });
-let res = {left: 0, err: ''};
+let res = {left: 0, err: ''}, mineWaits = false;
 async function go(mine) {
+  if (mine) { mineWaits = true; if (navigator.onLine) popOpen('שולח את הדיווח', '', 'סגירה, השליחה תמשיך'); }
   if (sending) { sending = 'again'; return; } sending = true; await status();
-  try { res = await flush(); } catch (e) { res = {left: 1, err: 'server'}; }
-  const again = sending === 'again'; sending = false;
-  if (!res.left && mine) note = ['', 'הדיווח נשלח.'];
-  await status(); hist(); if (again) go(mine);
+  do {
+    sending = true; const job = flush(popAt);
+    /* only after this page took the turn: if it is closed in the middle, Android finishes the job */
+    if (mineWaits && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.sync && r.sync.register('send')).catch(() => {});
+    try { res = await job; } catch (e) { res = {left: 1, err: 'server'}; }
+  } while (sending === 'again');
+  sending = false; const m = mineWaits; mineWaits = false;
+  if (m && !res.left) { note = ['', 'הדיווח נשלח.']; popDone('הדיווח נשלח'); } else if (m) popClose();
+  await status(); hist();
 }
 async function status(top) {
   const n = (await queueAll()).length, e = $('status'), what = n === 1 ? 'דיווח אחד שמור' : n + ' דיווחים שמורים';
@@ -128,6 +133,22 @@ async function hist() {
   const s = (await kvGet('sent')) || []; $('hist').hidden = !s.length;
   $('list').replaceChildren(...s.slice(0, 5).map(r => { const l = document.createElement('li'), t = document.createElement('small'); t.textContent = r.date.split('-').reverse().join('.') + ' ' + r.time; l.append(r.desc, t); return l; }));
 }
+
+/* ---------- the pop-up: how far it got, and a saying ---------- */
+const pop = $('pop'); let bag = [], turn = 0, shut = 0;
+/* a random order, each saying once before any repeats */
+function nextQuote() { const was = $('quote').textContent; if (!bag.length) bag = QUOTES.filter(q => q !== was).sort(() => Math.random() - .5); $('quote').textContent = bag.pop() || was; }
+function popOpen(title, hint, close) {
+  clearInterval(turn); clearTimeout(shut); pop.className = ''; $('popT').textContent = title; $('popH').textContent = hint; $('popX').textContent = close; $('popX').hidden = !close; popAt(0);
+  nextQuote(); turn = setInterval(nextQuote, 6000); if (!pop.open) pop.showModal();
+}
+function popAt(n) { $('popN').textContent = n + '%'; $('arc').style.strokeDasharray = n + ' 100'; }
+/* stays long enough to read the saying, or until it is touched */
+function popDone(title) { if (!pop.open) return; clearInterval(turn); popAt(100); pop.className = 'done'; $('popT').textContent = title; $('popH').textContent = ''; $('popX').hidden = false; $('popX').textContent = 'סגירה'; shut = setTimeout(popClose, 4000); }
+function popClose() { clearInterval(turn); clearTimeout(shut); if (pop.open) pop.close(); }
+$('popX').onclick = popClose;
+/* the back button does not close it while a video is being prepared */
+pop.addEventListener('cancel', e => { if ($('popX').hidden) e.preventDefault(); else popClose(); });
 
 /* ---------- start ---------- */
 let ask = null;

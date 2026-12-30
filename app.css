@@ -54,3 +54,20 @@ li small{display:block;color:#476168;font-size:15px}
 .setup label{display:block;font-weight:700;margin:16px 0 6px}
 .setup button{min-height:56px;width:100%;margin-top:16px;border:0;border-radius:18px;background:var(--ink);color:#fff;font:inherit;font-weight:700}
 .setup button.alt{background:#fff;color:var(--ink);border:2px solid var(--ink)}
+/* the pop-up: how far it got, and a saying */
+#pop{width:min(86vw,360px);border:0;border-radius:32px;padding:26px 22px 22px;background:#fff;color:var(--ink);text-align:center;box-shadow:0 20px 60px rgba(7,44,53,.45)}
+#pop:focus{outline:0}
+#pop::backdrop{background:rgba(7,44,53,.72)}
+#ring{position:relative;width:168px;height:168px;margin:0 auto 12px}
+#ring svg{width:100%;height:100%;display:block;fill:none;stroke:#DDEFF1;stroke-width:12}
+#arc{stroke:var(--water);stroke-linecap:round;stroke-dasharray:0 100;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dasharray .3s}
+#tick{stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
+#popN{position:absolute;inset:0;display:grid;place-items:center;font-size:42px;font-weight:700;direction:ltr}
+.done #arc{stroke:var(--orange)}
+.done #tick{visibility:visible}
+.done #popN{visibility:hidden}
+#pop h2{font-size:18px;font-weight:700;margin:0}
+#quote{display:grid;place-items:center;min-height:104px;margin:10px 0;font-size:29px;font-weight:900;line-height:1.2;text-wrap:balance}
+#popH{margin:0;font-size:16px}
+#popX{width:100%;min-height:52px;margin-top:12px;border:2px solid var(--ink);border-radius:18px;background:#fff;color:inherit;font:inherit;font-weight:700}
+@media(prefers-reduced-motion:reduce){#arc{transition:none}}

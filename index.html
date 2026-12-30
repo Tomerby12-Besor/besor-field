@@ -36,9 +36,17 @@
   </form>
   <section id="hist" class="card" hidden><h2>נשלחו לאחרונה</h2><ul id="list"></ul></section>
 </main>
+<dialog id="pop" aria-labelledby="popT">
+  <div id="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle id="arc" cx="60" cy="60" r="52" pathLength="100"/><path id="tick" d="m38 62 15 15 30-33"/></svg><b id="popN"></b></div>
+  <h2 id="popT" role="status"></h2>
+  <p id="quote"></p>
+  <p id="popH"></p>
+  <button id="popX" type="button"></button>
+</dialog>
 <script src="core.js"></script>
 <script src="exif.js"></script>
 <script src="video.js"></script>
+<script src="quotes.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
